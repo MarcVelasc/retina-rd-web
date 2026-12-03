@@ -367,6 +367,7 @@
     const paso = Math.max(1, Math.ceil(Math.max(alto, ancho) / 240));
     const gA = Math.ceil(alto / paso), gW = Math.ceil(ancho / paso);
     let m = new Uint8Array(gA * gW);
+    const brilloCelda = new Float32Array(gA * gW);
 
     // 1) celdas rojizas (promedio de cada bloque de paso x paso)
     for (let y = 0; y < gA; y++) {
@@ -379,6 +380,7 @@
           }
         }
         r /= n; g /= n; b /= n;
+        brilloCelda[y * gW + x] = (r + g + b) / 3;
         m[y * gW + x] = r > 45 && r > 1.15 * g && r - b > 25 ? 1 : 0;
       }
     }
@@ -424,7 +426,20 @@
     if (!comp) return null;
     const mejor = comp.id, valida = comp.valida, fraccion = comp.fraccion;
     const [f0, f1, c0, c1] = comp.caja;
-    return { valida, fraccion, etiqueta, mejor, paso, gW, caja: [f0, f1, c0, c1] };
+
+    // ¿hay cosas claras fuera de la retina? (texto, miniaturas, borde de la pantalla...)
+    // En una retinografía de verdad, alrededor de la retina todo es negro.
+    // (se mira solo lo que queda lejos del rectángulo de la retina: el borde tenue de la
+    //  propia retina no cuenta)
+    const lejos = 3;
+    let claras = 0;
+    for (let i = 0; i < m.length; i++) {
+      const f = Math.floor(i / gW), c = i - f * gW;
+      const fuera = f < f0 - lejos || f > f1 + lejos || c < c0 - lejos || c > c1 + lejos;
+      if (fuera && brilloCelda[i] > 40) claras++;
+    }
+    const basuraAlrededor = claras / m.length;
+    return { valida, fraccion, basuraAlrededor, etiqueta, mejor, paso, gW, caja: [f0, f1, c0, c1] };
   }
 
   function recortarRetina(rgba, alto, ancho, hallazgo) {

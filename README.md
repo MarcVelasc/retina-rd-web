@@ -86,6 +86,17 @@ ampliada de esa imagen (3000 px) entre la app de escritorio (Python) y esta vers
 | sano_15.png | Sin RD | 4.48 % | 4.48 % | 0.000 | 0.0000 |
 | wikimedia_eda01.jpg | Con RD | 99.67 % | 99.67 % | 0.000 | 0.0000 |
 
+## Casos de prueba para la cámara
+
+En `/casos` (https://retina-rd-web.vercel.app/casos) hay 9 retinografías con diagnóstico conocido
+(8 del grupo de prueba de APTOS 2019 y 1 de Wikimedia Commons), mostradas en grande sobre fondo negro.
+Sirven para la demostración: se abren en la computadora y se les saca foto con el celular desde la app.
+Con flechas del teclado se cambia de caso y con la tecla H se ocultan los textos.
+
+Se eligieron casos que la red clasifica bien también al fotografiarlos desde una pantalla. Al probar
+con fotos de pantalla se vio que las retinas sanas tienden a subir de probabilidad (reflejos, ruido y
+colores distintos a los de un retinógrafo), mientras que las retinas con RD se siguen detectando.
+
 ## Limitación encontrada: el encuadre
 
 Al probar el recorte se vio que la red es sensible a **cómo está encuadrada la retina**. En el dataset APTOS,
@@ -107,6 +118,7 @@ js/vendor/               TensorFlow.js (núcleo, CPU y WebGL; ~0,8 MB)
 modelo/pesos.bin         pesos de la red en float16 (1,5 MB)
 modelo/pesos.json        forma de cada tensor y umbrales
 ejemplos/                3 imágenes para probar
+casos.html, casos/       página de casos con diagnóstico, para probar con la cámara
 vercel.json              caché de archivos estáticos
 ```
 

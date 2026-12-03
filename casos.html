@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casos de prueba</title>
+  <meta name="description" content="Retinografías con diagnóstico conocido para probar la detección con la cámara del celular.">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <style>
+    :root { --texto: #e7ecf3; --suave: #8c97a8; --borde: #263248; --sano: #4cd39a; --rd: #ff7b6b; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #000; color: var(--texto); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { display: grid; grid-template-rows: 1fr auto; min-height: 100vh; }
+    svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .escenario { position: relative; display: grid; place-items: center; padding: 3vh 72px 1vh; min-height: 0; }
+    .escenario img { max-width: 100%; max-height: 74vh; width: auto; height: 74vh; object-fit: contain; image-rendering: auto; }
+    .flecha { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%;
+      border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); display: grid; place-items: center; cursor: pointer; }
+    .flecha:hover { background: #151c2a; }
+    .anterior { left: 14px; } .siguiente { right: 14px; }
+
+    .panel { padding: 10px 16px 16px; border-top: 1px solid #111823; background: #05070b; }
+    .info { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; justify-content: center; text-align: center; }
+    .numero { color: var(--suave); font-variant-numeric: tabular-nums; }
+    .diagnostico { font-weight: 700; }
+    .diagnostico.sano { color: var(--sano); } .diagnostico.rd { color: var(--rd); }
+    .fuente { color: var(--suave); font-size: .85rem; }
+    .miniaturas { display: flex; gap: 8px; justify-content: center; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
+    .miniaturas button { flex: none; width: 46px; height: 46px; padding: 0; border-radius: 8px; border: 2px solid transparent; background: #000; cursor: pointer; overflow: hidden; }
+    .miniaturas button.activa { border-color: var(--texto); }
+    .miniaturas img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ayuda { margin: 10px 0 0; text-align: center; color: var(--suave); font-size: .8rem; }
+    .ayuda a { color: var(--texto); }
+    .ocultar-ui .panel, .ocultar-ui .flecha { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <main class="escenario">
+    <button class="flecha anterior" id="anterior" aria-label="Caso anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <img id="imagen" alt="">
+    <button class="flecha siguiente" id="siguiente" aria-label="Caso siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </main>
+
+  <section class="panel">
+    <div class="info">
+      <span class="numero" id="numero"></span>
+      <span class="diagnostico" id="diagnostico"></span>
+      <span class="fuente" id="fuente"></span>
+    </div>
+    <div class="miniaturas" id="miniaturas"></div>
+    <p class="ayuda">Sacale foto a la retina con el celular desde <a href="/">la app</a>. Flechas del teclado para cambiar de caso · F11 pantalla completa · tecla H oculta estos textos.</p>
+  </section>
+
+  <script>
+    const CASOS = [
+      { src: 'casos/sano_12.png', dx: 'Sin retinopatía (grado 0)', tipo: 'sano', fuente: 'APTOS 2019 · imagen de prueba' },
+      { src: 'casos/rd_moderate_20.png', dx: 'RD moderada (grado 2)', tipo: 'rd', fuente: 'APTOS 2019 · imagen de prueba' },
+      { src: 'casos/sano_08.png', dx: 'Sin retinopatía (grado 0)', tipo: 'sano', fuente: 'APTOS 2019 · imagen de prueba' },
+      { src: 'casos/rd_proliferate_dr_28.png', dx: 'RD proliferativa (grado 4)', tipo: 'rd', fuente: 'APTOS 2019 · imagen de prueba' },
+      { src: 'casos/sano_06.png', dx: 'Sin retinopatía (grado 0)', tipo: 'sano', fuente: 'APTOS 2019 · imagen de prueba' },
+      { src: 'casos/rd_moderate_29.png', dx: 'RD moderada (grado 2)', tipo: 'rd', fuente: 'APTOS 2019 · imagen de prueba' },
+      { src: 'casos/sano_01.png', dx: 'Sin retinopatía (grado 0)', tipo: 'sano', fuente: 'APTOS 2019 · imagen de prueba' },
+      { src: 'casos/rd_mild_16.png', dx: 'RD leve (grado 1)', tipo: 'rd', fuente: 'APTOS 2019 · imagen de prueba' },
+      { src: 'casos/wikimedia_eda01.jpg', dx: 'RD proliferativa', tipo: 'rd', fuente: 'Wikimedia Commons · National Eye Institute (EDA01)' },
+    ];
+    let actual = 0;
+    const $ = (id) => document.getElementById(id);
+
+    function mostrar(i) {
+      actual = (i + CASOS.length) % CASOS.length;
+      const c = CASOS[actual];
+      $('imagen').src = c.src;
+      $('imagen').alt = 'Retinografía: ' + c.dx;
+      $('numero').textContent = 'Caso ' + (actual + 1) + ' de ' + CASOS.length;
+      $('diagnostico').textContent = c.dx;
+      $('diagnostico').className = 'diagnostico ' + c.tipo;
+      $('fuente').textContent = c.fuente;
+      document.querySelectorAll('.miniaturas button').forEach((b, k) => b.classList.toggle('activa', k === actual));
+    }
+
+    CASOS.forEach((c, k) => {
+      const b = document.createElement('button');
+      b.setAttribute('aria-label', 'Caso ' + (k + 1));
+      b.innerHTML = '<img src="' + c.src + '" alt="">';
+      b.addEventListener('click', () => mostrar(k));
+      $('miniaturas').appendChild(b);
+    });
+    $('anterior').addEventListener('click', () => mostrar(actual - 1));
+    $('siguiente').addEventListener('click', () => mostrar(actual + 1));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') mostrar(actual + 1);
+      if (e.key === 'ArrowLeft') mostrar(actual - 1);
+      if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('ocultar-ui');
+    });
+    mostrar(0);
+  </script>
+</body>
+</html>

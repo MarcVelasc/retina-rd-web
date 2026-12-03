@@ -155,3 +155,5 @@ details[open] summary::after { transform: rotate(-135deg); }
   .metricas { grid-template-columns: repeat(2, 1fr); }
   .cifra-numero { font-size: 2.6rem; }
 }
+
+.enlace { color: var(--acento); font-weight: 600; }
