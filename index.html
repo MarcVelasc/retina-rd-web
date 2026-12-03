@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Detector de retinopatía diabética</title>
+  <meta name="description" content="Clasifica una retinografía como con o sin retinopatía diabética usando una red neuronal convolucional que corre en el celular.">
+  <meta name="theme-color" content="#0f1b2d">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="marca">
+      <svg class="marca-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3.2"/></svg>
+      <div>
+        <h1>Detector de retinopatía diabética</h1>
+        <p>Red neuronal convolucional · Inteligencia Artificial · UCB Tarija</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="contenido">
+    <!-- 1. Elegir imagen -->
+    <section class="tarjeta" id="seccion-entrada">
+      <h2>Analizar una retinografía</h2>
+      <p class="ayuda">Foto a color del fondo del ojo: la retina redonda sobre fondo negro.</p>
+
+      <div class="botones">
+        <label class="boton boton-primario">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Tomar foto
+          <input type="file" accept="image/*" capture="environment" id="entrada-camara" hidden>
+        </label>
+        <label class="boton boton-secundario">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg>
+          Subir imagen
+          <input type="file" accept="image/*" id="entrada-galeria" hidden>
+        </label>
+      </div>
+
+      <p class="ayuda ejemplos-titulo">¿No tenés una a mano? Probá con un ejemplo:</p>
+      <div class="ejemplos">
+        <button class="ejemplo" data-src="ejemplos/retina_sana.png" data-nombre="Retina sana (APTOS)">
+          <img src="ejemplos/retina_sana.png" alt="" loading="lazy"><span>Retina sana</span>
+        </button>
+        <button class="ejemplo" data-src="ejemplos/retina_con_rd.png" data-nombre="RD moderada (APTOS)">
+          <img src="ejemplos/retina_con_rd.png" alt="" loading="lazy"><span>Con RD</span>
+        </button>
+        <button class="ejemplo" data-src="ejemplos/retina_internet.jpg" data-nombre="Imagen de Wikimedia Commons">
+          <img src="ejemplos/retina_internet.jpg" alt="" loading="lazy"><span>De Internet</span>
+        </button>
+      </div>
+
+      <label class="interruptor">
+        <input type="checkbox" id="modo-tamizaje">
+        <span class="interruptor-pista" aria-hidden="true"></span>
+        <span class="interruptor-texto">
+          <strong>Modo tamizaje</strong>
+          <small>Corte en 38 % en vez de 50 %: detecta más enfermos, con algunas falsas alarmas más.</small>
+        </span>
+      </label>
+    </section>
+
+    <!-- 2. Resultado -->
+    <section class="tarjeta oculto" id="seccion-resultado" aria-live="polite">
+      <div class="cargando oculto" id="cargando">
+        <div class="giro" aria-hidden="true"></div>
+        <p id="cargando-texto">Analizando la imagen…</p>
+      </div>
+
+      <div id="resultado">
+        <p class="archivo" id="res-archivo"></p>
+        <div class="veredicto" id="res-veredicto"></div>
+
+        <div class="cifra">
+          <span class="cifra-numero" id="res-prob">–</span>
+          <span class="cifra-texto">probabilidad de retinopatía diabética</span>
+        </div>
+
+        <div class="barra" aria-hidden="true">
+          <div class="barra-relleno" id="res-barra"></div>
+          <div class="barra-corte" id="res-corte"><span id="res-corte-texto">corte 50 %</span></div>
+        </div>
+
+        <p class="confianza" id="res-confianza"></p>
+
+        <div class="pestanas" role="tablist">
+          <button role="tab" class="pestana activa" data-vista="calor">Mapa de calor</button>
+          <button role="tab" class="pestana" data-vista="red">Lo que ve la red</button>
+          <button role="tab" class="pestana" data-vista="original">Original</button>
+        </div>
+        <div class="visor">
+          <canvas id="lienzo-calor"></canvas>
+          <canvas id="lienzo-red" class="oculto"></canvas>
+          <canvas id="lienzo-original" class="oculto"></canvas>
+        </div>
+        <p class="ayuda" id="res-leyenda">Grad-CAM: cuanto más rojo, más pesó esa zona en la decisión de la red. Si la retina se ve limpia, la red no encontró nada sospechoso.</p>
+
+        <p class="explicacion" id="res-explicacion"></p>
+
+        <button class="boton boton-secundario ancho" id="boton-otra">Analizar otra imagen</button>
+      </div>
+    </section>
+
+    <!-- 3. Cómo funciona -->
+    <section class="tarjeta">
+      <details>
+        <summary>Cómo decide el modelo</summary>
+        <ol class="pasos">
+          <li><strong>Filtro de retinografía.</strong> Si la foto no tiene tonos rojizos y esquinas oscuras, se rechaza y no se usa la red.</li>
+          <li><strong>Canal verde.</strong> Es donde mejor contrastan los vasos y las lesiones.</li>
+          <li><strong>CLAHE.</strong> Mejora el contraste por zonas para que resalten las lesiones pequeñas.</li>
+          <li><strong>Máscara de retina.</strong> Se apaga el fondo negro para que la red mire solo el ojo.</li>
+          <li><strong>128 × 128 píxeles, valores de 0 a 1.</strong> Es el tamaño con el que se entrenó la red.</li>
+          <li><strong>Red neuronal convolucional.</strong> 4 bloques de convolución y una capa densa entregan la probabilidad de RD.</li>
+          <li><strong>Grad-CAM.</strong> Marca las zonas que más influyeron en la decisión.</li>
+        </ol>
+        <div class="metricas">
+          <div><span>93,9 %</span><small>accuracy</small></div>
+          <div><span>92,2 %</span><small>sensibilidad</small></div>
+          <div><span>95,6 %</span><small>especificidad</small></div>
+          <div><span>0,987</span><small>AUC</small></div>
+        </div>
+        <p class="ayuda">Evaluado con 733 retinografías del dataset APTOS 2019 que la red nunca vio al entrenar.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p><strong>Herramienta de apoyo al tamizaje.</strong> No reemplaza el diagnóstico de un oftalmólogo.</p>
+    <p>La imagen se analiza en tu dispositivo: no se sube a ningún servidor.</p>
+    <p class="estado-modelo" id="estado-modelo">Cargando modelo…</p>
+    <p class="equipo">Favian Paniagua · Julio Cesar · Marco Velasco</p>
+  </footer>
+
+  <script src="js/vendor/tf-core.min.js" defer></script>
+  <script src="js/vendor/tf-backend-cpu.min.js" defer></script>
+  <script src="js/vendor/tf-backend-webgl.min.js" defer></script>
+  <script src="js/preprocesamiento.js" defer></script>
+  <script src="js/modelo.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+{
+ "formato": "float16",
+ "umbral": 0.5,
+ "umbral_tamizaje": 0.38412466645240784,
+ "tensores": [
+  {
+   "nombre": "conv1_kernel",
+   "forma": [
+    3,
+    3,
+    1,
+    32
+   ],
+   "inicio": 0,
+   "n": 288
+  },
+  {
+   "nombre": "conv1_bias",
+   "forma": [
+    32
+   ],
+   "inicio": 288,
+   "n": 32
+  },
+  {
+   "nombre": "conv2_kernel",
+   "forma": [
+    3,
+    3,
+    32,
+    64
+   ],
+   "inicio": 320,
+   "n": 18432
+  },
+  {
+   "nombre": "conv2_bias",
+   "forma": [
+    64
+   ],
+   "inicio": 18752,
+   "n": 64
+  },
+  {
+   "nombre": "conv3_kernel",
+   "forma": [
+    3,
+    3,
+    64,
+    128
+   ],
+   "inicio": 18816,
+   "n": 73728
+  },
+  {
+   "nombre": "conv3_bias",
+   "forma": [
+    128
+   ],
+   "inicio": 92544,
+   "n": 128
+  },
+  {
+   "nombre": "conv4_kernel",
+   "forma": [
+    3,
+    3,
+    128,
+    128
+   ],
+   "inicio": 92672,
+   "n": 147456
+  },
+  {
+   "nombre": "conv4_bias",
+   "forma": [
+    128
+   ],
+   "inicio": 240128,
+   "n": 128
+  },
+  {
+   "nombre": "densa_kernel",
+   "forma": [
+    8192,
+    64
+   ],
+   "inicio": 240256,
+   "n": 524288
+  },
+  {
+   "nombre": "densa_bias",
+   "forma": [
+    64
+   ],
+   "inicio": 764544,
+   "n": 64
+  },
+  {
+   "nombre": "salida_kernel",
+   "forma": [
+    64,
+    1
+   ],
+   "inicio": 764608,
+   "n": 64
+  },
+  {
+   "nombre": "salida_bias",
+   "forma": [
+    1
+   ],
+   "inicio": 764672,
+   "n": 1
+  }
+ ]
+}
