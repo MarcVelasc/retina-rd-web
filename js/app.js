@@ -208,8 +208,26 @@
 
     try {
       const img = await leerImagen(src);
-      const fuente = aPixeles(img);
-      const retina = Preprocesamiento.pareceRetinografia(fuente.rgba, fuente.alto, fuente.ancho);
+      let fuente = aPixeles(img);
+      let retina = Preprocesamiento.pareceRetinografia(fuente.rgba, fuente.alto, fuente.ancho);
+
+      // Foto sacada con el celular (a una pantalla o un papel): si la retina ocupa poco
+      // o la foto no pasa el filtro, se recorta la retina y se pinta de negro lo de alrededor.
+      // Las retinografías normales (retina grande sobre fondo negro) no se tocan.
+      let recortada = false;
+      const hallazgo = Preprocesamiento.buscarRetina(fuente.rgba, fuente.alto, fuente.ancho);
+      if (hallazgo && hallazgo.valida && (!retina || hallazgo.fraccion < 0.35)) {
+        const r = Preprocesamiento.recortarRetina(fuente.rgba, fuente.alto, fuente.ancho, hallazgo);
+        if (Preprocesamiento.pareceRetinografia(r.rgba, r.alto, r.ancho)) {
+          const cv = document.createElement('canvas');
+          cv.width = r.ancho; cv.height = r.alto;
+          cv.getContext('2d').putImageData(new ImageData(r.rgba, r.ancho, r.alto), 0, 0);
+          fuente = { rgba: r.rgba, alto: r.alto, ancho: r.ancho, lienzo: cv };
+          retina = true;
+          recortada = true;
+        }
+      }
+      nombre = recortada ? nombre + ' · retina recortada automáticamente' : nombre;
 
       if (!retina) {
         ultimo = { nombre, fuente, retina: false };

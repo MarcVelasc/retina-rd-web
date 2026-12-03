@@ -357,8 +357,97 @@
     return cam;
   }
 
+  // ---------- 7. Recorte automático (fotos sacadas con el celular a una pantalla o papel) ----------
+  /*
+   * Busca la mancha rojiza más grande (la retina), la recorta y pinta de negro todo lo
+   * que la rodea (borde del monitor, barra del navegador, mesa...). Así la foto vuelve a
+   * parecerse a una retinografía. Devuelve también qué parte de la foto ocupa la retina.
+   */
+  function buscarRetina(rgba, alto, ancho) {
+    const paso = Math.max(1, Math.ceil(Math.max(alto, ancho) / 240));
+    const gA = Math.ceil(alto / paso), gW = Math.ceil(ancho / paso);
+    let m = new Uint8Array(gA * gW);
+
+    // 1) celdas rojizas (promedio de cada bloque de paso x paso)
+    for (let y = 0; y < gA; y++) {
+      for (let x = 0; x < gW; x++) {
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let f = y * paso; f < Math.min((y + 1) * paso, alto); f++) {
+          for (let c = x * paso; c < Math.min((x + 1) * paso, ancho); c++) {
+            const i = 4 * (f * ancho + c);
+            r += rgba[i]; g += rgba[i + 1]; b += rgba[i + 2]; n++;
+          }
+        }
+        r /= n; g /= n; b /= n;
+        m[y * gW + x] = r > 45 && r > 1.15 * g && r - b > 25 ? 1 : 0;
+      }
+    }
+
+    // 2) se cierran huecos chicos (vasos, disco óptico, lesiones claras)
+    for (let k = 0; k < 2; k++) m = dilatar(m, gA, gW);
+    for (let k = 0; k < 2; k++) m = erosionar(m, gA, gW);
+    m = rellenarHuecos(m, gA, gW);
+
+    // 3) manchas conectadas: se elige la más grande que sea más o menos redonda
+    //    (una mesa de madera o una pared también pueden ser rojizas, pero no tienen forma de ojo)
+    const etiqueta = new Int32Array(m.length);
+    const cola = new Int32Array(m.length);
+    let actual = 0, elegida = null, mayor = null;
+    for (let s = 0; s < m.length; s++) {
+      if (!m[s] || etiqueta[s]) continue;
+      actual++;
+      let ini = 0, fin = 0, area = 0, f0 = gA, f1 = -1, c0 = gW, c1 = -1;
+      cola[fin++] = s; etiqueta[s] = actual;
+      while (ini < fin) {
+        const i = cola[ini++]; area++;
+        const f = Math.floor(i / gW), c = i - f * gW;
+        if (f < f0) f0 = f; if (f > f1) f1 = f; if (c < c0) c0 = c; if (c > c1) c1 = c;
+        const vecinos = [f > 0 ? i - gW : -1, f < gA - 1 ? i + gW : -1, c > 0 ? i - 1 : -1, c < gW - 1 ? i + 1 : -1];
+        for (const v of vecinos) if (v >= 0 && m[v] && !etiqueta[v]) { etiqueta[v] = actual; cola[fin++] = v; }
+      }
+      const altoCaja = f1 - f0 + 1, anchoCaja = c1 - c0 + 1;
+      const toca = [f0 === 0, f1 === gA - 1, c0 === 0, c1 === gW - 1].filter(Boolean).length;
+      const cand = {
+        id: actual, area, caja: [f0, f1, c0, c1],
+        fraccion: area / (gA * gW),
+        relleno: area / (altoCaja * anchoCaja),
+        proporcion: anchoCaja / altoCaja,
+        toca,
+      };
+      // una retina fotografiada no ocupa dos bordes opuestos de la foto como una mesa o pared
+      cand.valida = cand.fraccion > 0.03 && cand.relleno > 0.5 && cand.proporcion > 0.4 &&
+        cand.proporcion < 2.5 && toca <= 2;
+      if (!mayor || area > mayor.area) mayor = cand;
+      if (cand.valida && (!elegida || area > elegida.area)) elegida = cand;
+    }
+    const comp = elegida || mayor;
+    if (!comp) return null;
+    const mejor = comp.id, valida = comp.valida, fraccion = comp.fraccion;
+    const [f0, f1, c0, c1] = comp.caja;
+    return { valida, fraccion, etiqueta, mejor, paso, gW, caja: [f0, f1, c0, c1] };
+  }
+
+  function recortarRetina(rgba, alto, ancho, hallazgo) {
+    const { etiqueta, mejor, paso, gW, caja: [f0, f1, c0, c1] } = hallazgo;
+    const margen = Math.round(0.04 * Math.max(f1 - f0, c1 - c0));
+    const y0 = Math.max(0, (f0 - margen) * paso), y1 = Math.min(alto, (f1 + 1 + margen) * paso);
+    const x0 = Math.max(0, (c0 - margen) * paso), x1 = Math.min(ancho, (c1 + 1 + margen) * paso);
+    const nA = y1 - y0, nW = x1 - x0;
+    const out = new Uint8ClampedArray(nA * nW * 4);
+    for (let f = 0; f < nA; f++) {
+      for (let c = 0; c < nW; c++) {
+        const F = f + y0, C = c + x0;
+        const celda = Math.floor(F / paso) * gW + Math.floor(C / paso);
+        const o = 4 * (f * nW + c), i = 4 * (F * ancho + C);
+        if (etiqueta[celda] === mejor) { out[o] = rgba[i]; out[o + 1] = rgba[i + 1]; out[o + 2] = rgba[i + 2]; }
+        out[o + 3] = 255;
+      }
+    }
+    return { rgba: out, alto: nA, ancho: nW };
+  }
+
   global.Preprocesamiento = {
     TAM, pareceRetinografia, canalVerde, clahe, mascaraRetina,
-    redimensionar, prepararParaCNN, ajustarMapaCalor,
+    redimensionar, prepararParaCNN, ajustarMapaCalor, buscarRetina, recortarRetina,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

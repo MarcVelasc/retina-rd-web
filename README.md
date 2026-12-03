@@ -9,7 +9,7 @@ sin enviar la imagen a ningún servidor.
 
 <img src="docs/captura.jpg" alt="Captura de la aplicación en un celular" width="320">
 
-**Demo:** _(pegar aquí el enlace de Vercel)_
+**Demo:** https://retina-rd-web.vercel.app
 
 ## Cómo funciona
 
@@ -25,6 +25,11 @@ paso a paso desde el código de Python (scikit-image), para que la red vea exact
 6. **CNN**: 4 bloques Conv 3×3 + MaxPooling (32, 64, 128, 128 filtros) → Dense 64 → Dense 1 sigmoid.
 7. **Decisión**: corte en 50 %, o 38 % en *modo tamizaje* (elegido con la curva ROC para detectar más enfermos).
 8. **Grad-CAM** sobre la última capa convolucional.
+
+**Fotos con la cámara del celular.** Si la foto no parece una retinografía (por ejemplo, una foto a la pantalla
+de la computadora, con el borde del monitor o la página blanca alrededor), la app busca la mancha rojiza y redonda
+más grande, la recorta y pinta de negro lo que la rodea. Las retinografías normales no se recortan, así que con
+ellas el resultado es exactamente el de Python.
 
 Las fotos de más de 1200 píxeles de lado se achican antes de analizarlas, para que sea rápido en el celular
 (el resultado cambia menos de 0,05 puntos porcentuales).
@@ -80,6 +85,15 @@ ampliada de esa imagen (3000 px) entre la app de escritorio (Python) y esta vers
 | sano_14.png | Sin RD | 0.01 % | 0.01 % | 0.000 | 0.0000 |
 | sano_15.png | Sin RD | 4.48 % | 4.48 % | 0.000 | 0.0000 |
 | wikimedia_eda01.jpg | Con RD | 99.67 % | 99.67 % | 0.000 | 0.0000 |
+
+## Limitación encontrada: el encuadre
+
+Al probar el recorte se vio que la red es sensible a **cómo está encuadrada la retina**. En el dataset APTOS,
+algunas fotos sanas vienen con mucho margen negro (la retina ocupa menos de la mitad de la imagen); si a esas
+mismas fotos se les recorta el margen, la red pasa a marcarlas como enfermas. Es un sesgo del dataset: el
+encuadre depende de la clínica y la cámara, y la red aprendió en parte de eso. Con el encuadre más común
+(retina que llena casi toda la imagen), el recorte no cambia el diagnóstico. Una mejora futura sería entrenar
+con recortes y márgenes variados para que la red no dependa del encuadre.
 
 ## Estructura
 
